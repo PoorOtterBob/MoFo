@@ -9,7 +9,6 @@ from torch.utils.data import DataLoader
 from sklearn.preprocessing import StandardScaler
 from torch import optim
 
-import sys
 from typing import List
 
 from ts_benchmark.baselines.time_series_library.utils.tools import (
@@ -25,7 +24,6 @@ from ts_benchmark.baselines.utils import (
 from ts_benchmark.models.model_base import ModelBase, BatchMaker
 from ts_benchmark.utils.data_processing import split_time
 
-from tqdm import tqdm
 
 DEFAULT_HYPER_PARAMS = {
     "top_k": 5,

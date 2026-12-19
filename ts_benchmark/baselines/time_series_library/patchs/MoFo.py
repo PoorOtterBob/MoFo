@@ -1,7 +1,6 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-import sys
 import math
 
 
@@ -54,7 +53,7 @@ class MoFo_Attention(nn.Module):
         self.norm = self.head_dim**(-0.5)
     def forward(self, x): 
         query, key, value = torch.chunk(self.transformation(x), 3, dim=-1)
-        attention = torch.softmax((query.transpose(1, 2)@key.permute(0, 2, 3, 1)*self.norm + torch.log(self.func())), 
+        attention = torch.softmax((query.transpose(1, 2)@key.permute(0, 2, 3, 1)*self.norm + torch.log(self.func().clamp_min(1e-12))), 
                                   dim=-1) @ value.transpose(1, 2)
         return self.outer(attention.transpose(1, 2))  # -> (B*C, T_C, D)
     
@@ -180,7 +179,7 @@ class MoFo(nn.Module):
         
         
 
-    def encoder(self, x, periodic_position, periodic_positionW):
+    def encoder(self, x, periodic_position=None, periodic_positionW=None):
         x = self.norm(x, mode='norm').permute(0, 2, 1) # [Batch, Input length, Channel] -> [Batch*Channel, Input length
         if self.padding_num:
             x = torch.concat([x[..., self.padding_num:self.periodic], x], dim=-1)
@@ -195,7 +194,7 @@ class MoFo(nn.Module):
 
     def _ias(self, p, periodic_position, periodic_positionW=None):
         out = 0
-        if self.if_cias:
+        if self.if_cias and periodic_position is not None:
             c_index = (periodic_position - self.periodic_index.unsqueeze(0))%p # B T_C
             cias = self.cias[c_index.long()].unsqueeze(1)
             out = out + cias
@@ -204,7 +203,7 @@ class MoFo(nn.Module):
         return out
 
 
-    def forecast(self, x_enc, periodic_position, periodic_positionW):
+    def forecast(self, x_enc, periodic_position=None, periodic_positionW=None):
         # Encoder
         return self.encoder(x_enc, periodic_position, periodic_positionW)
 
